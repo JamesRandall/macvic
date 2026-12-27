@@ -1,0 +1,13 @@
+[package]
+name = "vic-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "vic"
+crate-type = ["staticlib"]
+
+[dependencies]
+vic-core = { path = "../core" }
+serde_json = "1"

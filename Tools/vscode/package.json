@@ -1,0 +1,59 @@
+{
+  "name": "macvic-debug",
+  "displayName": "MacVic: VIC-20 debugger",
+  "description": "Debug 6502 programs on MacVic, a Commodore VIC-20 emulator: breakpoints in your source, stepping forwards and backwards, registers, memory, disassembly and watchpoints.",
+  "version": "0.1.0",
+  "publisher": "AcornPlayground",
+  "license": "GPL-3.0-or-later",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Debuggers"],
+  "keywords": ["commodore vic-20", "vic-20", "6502", "assembly", "emulator"],
+  "main": "./extension.js",
+  "activationEvents": ["onDebugResolve:macvic", "onDebugDynamicConfigurations:macvic"],
+  "contributes": {
+    "configuration": {
+      "title": "MacVic",
+      "properties": {
+        "macvic.server": {
+          "type": "string",
+          "default": "",
+          "description": "Where macvic-mcp is. Leave it empty to use the one in MacVic, wherever the app is."
+        }
+      }
+    },
+    "languages": [{ "id": "6502", "aliases": ["6502 Assembly"], "extensions": [".asm", ".a65"] }],
+    "breakpoints": [{ "language": "asm" }, { "language": "6502" }, { "language": "ca65" }, { "language": "acme" }, { "language": "kickassembler" }, { "language": "64tass" }, { "language": "plaintext" }],
+    "debuggers": [
+      {
+        "type": "macvic",
+        "label": "MacVic (VIC-20)",
+        "configurationAttributes": {
+          "launch": {
+            "required": ["program"],
+            "properties": {
+              "program": { "type": "string", "description": "What to run: 6502 source (assembled by MacVic, with its lines and labels), or a BASIC program, PRG, disc, tape or cartridge." },
+              "symbols": { "type": "string", "description": "A symbol file to take names from, when the program isn’t source: VICE, ACME, 64tass, ca65 or KickAssembler." },
+              "disc": { "type": "string", "description": "A disc or tape to put in with the program." },
+              "stopOnEntry": { "type": "boolean", "default": false, "description": "Stop at the program's first instruction, if it's source." },
+              "window": { "type": "boolean", "default": true, "description": "Run in the MacVic window. Otherwise on a hidden Vic." }
+            }
+          },
+          "attach": {
+            "properties": {
+              "symbols": { "type": "string", "description": "A symbol file to take names from." },
+              "stopOnEntry": { "type": "boolean", "default": false, "description": "Stop as soon as it's attached." }
+            }
+          }
+        },
+        "initialConfigurations": [
+          { "type": "macvic", "request": "launch", "name": "Run on MacVic", "program": "${workspaceFolder}/main.asm" }
+        ],
+        "configurationSnippets": [
+          { "label": "MacVic: Run a program", "body": { "type": "macvic", "request": "launch", "name": "Run on MacVic", "program": "^\"\\${workspaceFolder}/${1:main.asm}\"" } },
+          { "label": "MacVic: Run a program, with symbols", "body": { "type": "macvic", "request": "launch", "name": "Run it on MacVic", "program": "^\"\\${workspaceFolder}/${1:dist/game.prg}\"", "symbols": "^\"\\${workspaceFolder}/${2:build/game.sym}\"" } },
+          { "label": "MacVic: Attach to the Vic in the window", "body": { "type": "macvic", "request": "attach", "name": "Attach to MacVic" } }
+        ]
+      }
+    ]
+  }
+}

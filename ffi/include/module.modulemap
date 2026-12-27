@@ -1,0 +1,5 @@
+module CVic {
+    header "vic.h"
+    link "vic"
+    export *
+}
