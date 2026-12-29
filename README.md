@@ -90,11 +90,10 @@ Four public suites say how well it's doing:
 
 ## What it doesn't do yet
 
-- **Without a 1541's ROM**, MacVic answers for the drive itself. Loading, saving, commands and reading blocks work, but not REL files, nor programs that send the drive code of their own. The whole drive has been tested with a small ROM written for that, and never with Commodore's.
+- **Without a 1541's ROM**, MacVic answers for the drive itself. Loading, saving, commands and reading blocks work, but not REL files, nor programs that send the drive code of their own.
 - **Drives** are 1541s to a program: D71 and D81 discs work only when MacVic's answering for the drive.
 - **Cartridges** are plain ones, Mega-Cart, Behr Bonz, Vic Flash Plugin, UltiMem and Final Expansion 3. Others are turned down.
 - **The picture**, if a program moves it halfway through a row of characters, may be a line out from the real one's below that.
-- **Commercial games and Commodore's own ROMs** haven't been tested, as none were to hand.
 - States can't be swapped with other emulators.
 
 ## Licence
