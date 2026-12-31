@@ -38,6 +38,7 @@ enum SelfTest {
         let activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Testing")
         Task {
             await run()
+            await discsAreSafe()
             Updates.test { check($0, $1) }
             ProcessInfo.processInfo.endActivity(activity)
             check("finished", true)
@@ -112,6 +113,35 @@ enum SelfTest {
         }
         let states = (try? FileManager.default.subpathsOfDirectory(atPath: AppSettings.folder("States").path)) ?? []
         check("nothing's saved unasked", !states.contains { $0.contains("Resume") }, "\(states)")
+    }
+
+    /// An agent that ejects a disc, or puts a blank in, mustn't have what it writes next go over somebody's file.
+    private static func discsAreSafe() async {
+        let m = Machine.shared, mine = folder.appendingPathComponent("Precious.d64"), note = folder.appendingPathComponent("Note.txt")
+        guard let h = m.switchOn() else { return check("switches on for the disc test", false, m.error ?? "") }
+        try? Data("Dear diary".utf8).write(to: note)
+        func agent(_ a: [String: Any], _ name: String = "disc") { do { let r = try h.command(name, a); m.forget(r.gone) } catch { check("an agent's \(a["do"] ?? name)", false, "\(error)") } }
+        do {
+            agent(["do": "blank"]); agent(["do": "add", "from": note.path]); agent(["do": "save", "path": mine.path]); agent(["do": "eject"])
+            for way in ["blank", "eject", "restore"] {
+                if way == "restore" { agent(["do": "blank"]); agent([:], "keep") }
+                _ = try m.start(mine, run: false)
+                let was = try Data(contentsOf: mine)
+                if way == "restore" { agent([:], "restore") } else { agent(["do": way]) }
+                if way == "eject" { agent(["do": "blank"]) }
+                agent(["do": "add", "from": note.path]); agent(["do": "add", "from": folder.appendingPathComponent("Note.txt").path, "name": "SECOND"])
+                m.resume(); await wait(2.5)
+                check("a disc's safe after an agent's \(way)", try Data(contentsOf: mine) == was && m.discs[0] == nil)
+            }
+            // And one that isn't taken out still has what's written to it.
+            _ = try m.start(mine, run: false)
+            let was = try Data(contentsOf: mine), other = folder.appendingPathComponent("Other.txt")
+            try Data(String(repeating: "More ", count: 200).utf8).write(to: other)
+            agent(["do": "add", "from": other.path]); m.resume(); await wait(2.5)
+            check("and what's written to it is kept", try Data(contentsOf: mine) != was)
+            m.ejectDisc(0)
+        } catch { check("the disc test", false, "\(error)") }
+        m.error = nil
     }
 
     private static func run() async {

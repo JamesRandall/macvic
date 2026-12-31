@@ -82,6 +82,11 @@ final class AppAgent: AgentMachine, ToolProvider, @unchecked Sendable {
         return h
     }
     func use<T>(_ body: @escaping (Vic) throws -> T) throws -> T { try host().ask(body) }
+    func command(_ name: String, _ a: [String: Any]) throws -> Any {
+        let (r, gone) = try host().command(name, a)
+        if !gone.isEmpty { DispatchQueue.main.sync { MainActor.assumeIsolated { Machine.shared.forget(gone) } } }
+        return r
+    }
     func advance(seconds: Double, input: Keys?) throws -> [String: Any]? { try host().advance(seconds: seconds, input: input) }
     func setRunning(_ running: Bool) throws {
         try host().isPaused = !running
@@ -103,7 +108,7 @@ final class AppAgent: AgentMachine, ToolProvider, @unchecked Sendable {
     func open(_ path: String, _ a: [String: Any]) throws -> Any {
         try DispatchQueue.main.sync { try MainActor.assumeIsolated {
             Windows.open(.console)
-            return try Machine.shared.start(URL(fileURLWithPath: path), run: a["start"] as? Bool ?? true, drive: a["drive"] as? Int ?? 0, more: a)
+            return try Machine.shared.start(URL(fileURLWithPath: path), run: a["start"] as? Bool ?? true, drive: EmulatorHost.drive(a["drive"]), more: a)
         } }
     }
 }

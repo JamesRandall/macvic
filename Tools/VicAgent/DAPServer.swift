@@ -158,7 +158,7 @@ public final class DAPServer: @unchecked Sendable {
 
     // MARK: Requests
 
-    private func command(_ n: String, _ a: Object = [:]) throws -> Any { try machine.use { try $0.command(n, a) } }
+    private func command(_ n: String, _ a: Object = [:]) throws -> Any { try machine.command(n, a) }
     private func hex(_ v: Any?) -> String { VicTools.hex(v) }
 
     private func handle(_ c: String, _ a: Object) throws -> Object {

@@ -278,10 +278,42 @@ final class EmulatorHost: @unchecked Sendable {
     private func save(_ s: Vic, _ unsaved: inout [Bool]) {
         for d in 0..<3 where unsaved[d] {
             unsaved[d] = false
-            condition.lock(); let u = files[d]; condition.unlock()
-            guard let u else { continue }
-            let r = Result { try d == 2 ? s.command("cartridge", ["do": "save", "path": u.path]) : s.command("disc", ["drive": d, "do": "save", "path": u.path]) }
-            if case .failure(let e) = r { onDiscSaved?(u, e) } else { onDiscSaved?(u, nil) }
+            save(s, d)
+        }
+    }
+    private func save(_ s: Vic, _ d: Int) {
+        condition.lock(); let u = files[d]; condition.unlock()
+        guard let u else { return }
+        let r = Result { try d == 2 ? s.command("cartridge", ["do": "save", "path": u.path]) : s.command("disc", ["drive": d, "do": "save", "path": u.path]) }
+        if case .failure(let e) = r { onDiscSaved?(u, e) } else { onDiscSaved?(u, nil) }
+    }
+
+    // MARK: What agents do to discs
+
+    /// Where the discs were kept when each snapshot was taken. (Only used on the emulation thread.)
+    private var filesThen: [String: [URL?]] = [:]
+    /// A drive as the core has it, from 0.
+    static func drive(_ v: Any?) -> Int { ["9", "1"].contains("\(v ?? "")") ? 1 : 0 }
+    /// What's been written to a disc in the last moment, before something else goes in. (On the emulation thread.)
+    func keep(_ s: Vic, _ d: Int) { if s.discWrites(d) > 0 { save(s, d) } }
+    /// An agent's command. If it leaves something else in a drive, the file that was there isn't its to write to:
+    /// that's somebody's disc. Says which drives those were.
+    func command(_ name: String, _ a: [String: Any]) throws -> (result: Any, gone: [Int]) {
+        try ask { [self] s in
+            let now = { condition.lock(); defer { condition.unlock() }; return files }(), snapshot = a["name"] as? String ?? "snapshot"
+            var gone: [Int] = switch (name, a["do"] as? String) {
+            case ("disc", "eject"), ("disc", "blank"): [Self.drive(a["drive"])]
+            case ("cartridge", "eject"): [2]
+            // (The discs are put back as they were, which may not be the ones that are in.)
+            case ("restore", _): filesThen[snapshot].map { then in now.indices.filter { d in then[d] != now[d] } } ?? []
+            default: []
+            }
+            gone = gone.filter { now.indices.contains($0) && now[$0] != nil }
+            for d in gone { keep(s, d) }
+            let r = try s.command(name, a)
+            if name == "keep" { filesThen[snapshot] = now }
+            for d in gone { setFile(d, nil) }
+            return (r, gone)
         }
     }
 

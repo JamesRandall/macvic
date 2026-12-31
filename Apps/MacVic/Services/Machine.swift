@@ -199,12 +199,13 @@ final class Machine {
         let locked = from == u && !FileManager.default.isReadableFile(atPath: u.path)
         if locked { throw VicError("“\(u.lastPathComponent)” can’t be read.") }
         let hardware = run ? AppSettings.shared.machine : nil
-        let a = more.merging(["path": from.path, "start": run, "drive": drive]) { x, _ in x }
+        let a = more.merging(["path": from.path, "start": run, "drive": drive]) { _, y in y }
         // (An editor has its breakpoints to set first, so it's paused before it can run at all.)
         let held = more["paused"] as? Bool ?? false
         let r = try h.ask { s -> [String: Any] in
             // (A state can have changed everything. This does nothing if it hasn't.)
             if let hardware { try s.command("set_machine", hardware) }
+            h.keep(s, drive)
             let r = try s.command("open", a) as? [String: Any] ?? [:]
             if held { h.isPaused = true }
             switch r["kind"] as? String {
@@ -276,10 +277,15 @@ final class Machine {
         }
     }
 
+    /// An agent's taken these out, or put something else in.
+    func forget(_ gone: [Int]) {
+        for d in gone { if d < 2 { discs[d] = nil } else { (cartridge, hasButton) = (nil, false) } }
+        mediaNumber += 1
+    }
     func ejectDisc(_ drive: Int) {
         guard let h = host else { return }
         self.do {
-            _ = try h.ask { s in _ = try s.command("disc", ["drive": drive, "do": "eject"]); h.setFile(drive, nil) }
+            _ = try h.ask { s in h.keep(s, drive); _ = try s.command("disc", ["drive": drive, "do": "eject"]); h.setFile(drive, nil) }
             discs[drive] = nil
             mediaNumber += 1
         }
