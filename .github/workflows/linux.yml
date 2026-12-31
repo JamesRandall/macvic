@@ -1,0 +1,65 @@
+# The Linux build and the tests: the core, the MCP server and the GNOME app
+# (GTK 4 and libadwaita, which want Ubuntu 26.04's: libadwaita 1.8 or
+# later), then the tests. Started by hand (Actions > Linux > Run workflow) until it's
+# been seen to pass there.
+
+name: Linux
+
+on:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    timeout-minutes: 60
+    env:
+      SWIFT_VERSION: "6.4.1"
+      # (Where swiftly goes, said outright: it would choose root's home,
+      # but the container's HOME is /github/home.)
+      SWIFTLY_HOME_DIR: /opt/swiftly
+      SWIFTLY_BIN_DIR: /opt/swiftly/bin
+      SWIFTLY_TOOLCHAINS_DIR: /opt/swiftly/toolchains
+    steps:
+      - name: Packages
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            git curl ca-certificates make gcc g++ libc6-dev pkg-config python3 \
+            binutils-gold unzip zip gnupg2 libpython3-dev libncurses-dev libz3-dev \
+            libgtk-4-dev libadwaita-1-dev libepoxy-dev libsdl3-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libcairo2-dev zlib1g-dev \
+            gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav \
+            libcurl4-openssl-dev libxml2-dev
+
+      - uses: actions/checkout@v4
+
+      - name: Swift toolchain (swiftly)
+        # (Bash: swiftly's env.sh is written for root's shell.)
+        shell: bash
+        run: |
+          curl -fsSLO "https://download.swift.org/swiftly/linux/swiftly-$(uname -m).tar.gz"
+          tar zxf "swiftly-$(uname -m).tar.gz"
+          ./swiftly init --quiet-shell-followup --assume-yes --skip-install
+          . "$SWIFTLY_HOME_DIR/env.sh"
+          swiftly install --use "$SWIFT_VERSION"
+          echo "$(dirname "$(command -v swift)")" >> "$GITHUB_PATH"
+
+      - name: Rust toolchain (rustup)
+        shell: bash
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
+
+      - name: Build (the app, the tools, the MCP server)
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          scripts/build-core.sh
+          swift build
+
+      - name: Tests
+        run: |
+          cargo test --profile quick
+          swift test
+          python3 Tests/scripts/agents.py mcp .build/debug/macvic-mcp resources/programs/Skyline.asm
+          python3 Tests/scripts/agents.py dap .build/debug/macvic-mcp resources/programs/Skyline.asm

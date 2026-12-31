@@ -19,10 +19,14 @@ enum WhatsNew {
 
     /// The bundled copy, or the repo's when run with `swift run`.
     private static var source: URL? {
-        Bundle.main.url(forResource: "WhatsNew", withExtension: "md")
+        #if os(Linux)
+        return Files.shared("WHATSNEW.md", source: "WHATSNEW.md")
+        #else
+        return Bundle.main.url(forResource: "WhatsNew", withExtension: "md")
             ?? [URL(fileURLWithPath: #filePath).deletingLastPathComponent()
                 .appendingPathComponent("../../../WHATSNEW.md").standardized]
                 .first { FileManager.default.fileExists(atPath: $0.path) }
+        #endif
     }
 
     static func parse(_ text: String) -> [Release] {
@@ -58,7 +62,11 @@ enum WhatsNew {
         return false
     }
 
+    #if os(Linux)
+    static var currentVersion: String { Files.version ?? releases.first { $0.version.first?.isNumber == true }?.version ?? "0" }
+    #else
     static var currentVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
+    #endif
 
     /// The version the user last ran, before this launch.
     private(set) static var previousVersion: String?

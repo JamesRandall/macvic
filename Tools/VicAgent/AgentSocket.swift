@@ -20,6 +20,13 @@ private let streamSocket = SOCK_STREAM
 public enum AgentSocket {
     public static var defaultPath: String {
         if let p = ProcessInfo.processInfo.environment["MACVIC_AGENT_SOCKET"], !p.isEmpty { return p }
+        #if os(Linux)
+        // Sockets go in the user's runtime folder, which is private and cleared at logout, when there is one.
+        if let r = ProcessInfo.processInfo.environment["XDG_RUNTIME_DIR"], r.hasPrefix("/") {
+            try? FileManager.default.createDirectory(atPath: r + "/MacVic", withIntermediateDirectories: true)
+            return r + "/MacVic/agent.sock"
+        }
+        #endif
         try? FileManager.default.createDirectory(atPath: AgentPaths.supportDirectory, withIntermediateDirectories: true)
         return (AgentPaths.supportDirectory as NSString).appendingPathComponent("agent.sock")
     }
@@ -183,11 +190,23 @@ public enum DAPRelay {
             try open.run()
             for _ in 0..<100 where fd == nil { usleep(100_000); fd = AgentSocket.connect(path) }
         }
+        #if os(Linux)
+        // (Installed, it's beside this.)
+        let beside = URL(fileURLWithPath: "/proc/self/exe").resolvingSymlinksInPath().deletingLastPathComponent().appendingPathComponent("MacVic")
+        if fd == nil, FileManager.default.isExecutableFile(atPath: beside.path) {
+            let open = Process()
+            open.executableURL = beside
+            // (Not on this one's output, which is the editor's.)
+            (open.standardInput, open.standardOutput, open.standardError) = (FileHandle.nullDevice, FileHandle.nullDevice, FileHandle.nullDevice)
+            try open.run()
+            for _ in 0..<100 where fd == nil { usleep(100_000); fd = AgentSocket.connect(path) }
+        }
+        #endif
         guard let fd else { throw VicError("MacVic isn’t running. Open it, or debug without “attach” for a Vic without a window.") }
         guard AgentSocket.writeLine(fd, ["dap": true]) else { throw VicError("MacVic didn’t answer.") }
         let t = Thread {
             pump(from: 0, to: fd)
-            shutdown(fd, SHUT_WR)
+            shutdown(fd, Int32(SHUT_WR))
         }
         t.start()
         pump(from: fd, to: 1)

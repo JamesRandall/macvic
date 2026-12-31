@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=MacVic
+GenericName=Commodore VIC-20 Emulator
+Comment=The Commodore VIC-20: discs, tapes, cartridges, BASIC and a debugger
+Exec=@EXEC@ %U
+Icon=com.accidentalfish.MacVic
+Terminal=false
+StartupNotify=true
+Categories=Game;Emulator;
+Keywords=Commodore;VIC-20;Vic;VC-20;Emulator;6502;BASIC;
+MimeType=application/x-macvic-state;application/x-macvic-tape;application/x-macvic-disc;application/x-macvic-cartridge;application/x-macvic-program;text/x-basic;text/x-6502-source;

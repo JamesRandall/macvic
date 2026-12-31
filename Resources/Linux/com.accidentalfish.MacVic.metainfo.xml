@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.accidentalfish.MacVic</id>
+  <name>MacVic</name>
+  <summary>A Commodore VIC-20 emulator</summary>
+  <developer id="com.jamesdrandall">
+    <name>James Randall</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <url type="homepage">https://github.com/JamesRandall/macvic</url>
+  <url type="bugtracker">https://github.com/JamesRandall/macvic/issues</url>
+  <launchable type="desktop-id">com.accidentalfish.MacVic.desktop</launchable>
+  <description>
+    <p>
+      The Commodore VIC-20, PAL or NTSC, with as much more memory as a program
+      wants, two disc drives, a printer, paddles and a light pen to plug in.
+      It comes with free ROMs and four programs of its own, and plays the
+      tapes, discs and cartridges you own.
+    </p>
+    <ul>
+      <li>Tapes and discs that load in seconds, and discs you can look in</li>
+      <li>Save states, rewind, screenshots and movies</li>
+      <li>A debugger that steps backwards, through 6502 or BASIC</li>
+      <li>Tools for AI agents to work the Vic you're watching</li>
+    </ul>
+  </description>
+  <categories>
+    <category>Game</category>
+    <category>Emulator</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>macvic</binary>
+    <mediatype>application/x-macvic-tape</mediatype>
+    <mediatype>application/x-macvic-disc</mediatype>
+    <mediatype>application/x-macvic-cartridge</mediatype>
+    <mediatype>application/x-macvic-program</mediatype>
+  </provides>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>gamepad</control>
+  </supports>
+</component>

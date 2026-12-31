@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(Glibc)
+import Glibc
+#endif
 import VicKit
 
 /// The Debug Adapter Protocol, over stdio or a socket, so VS Code (and others) can debug
@@ -58,7 +61,11 @@ public final class DAPServer: @unchecked Sendable {
                 }
             }
             var chunk = [UInt8](repeating: 0, count: 65536)
+            #if canImport(Darwin)
             let n = Darwin.read(input.fileDescriptor, &chunk, chunk.count)
+            #else
+            let n = Glibc.read(input.fileDescriptor, &chunk, chunk.count)
+            #endif
             guard n > 0 else { return nil }
             buffer.append(contentsOf: chunk[0..<n])
         }

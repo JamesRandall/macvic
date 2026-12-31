@@ -1,6 +1,8 @@
-import AppKit
 import VicKit
-import SwiftUI
+import Foundation
+import Observation
+
+typealias JSON = [String: Any]
 
 /// What the debugger's windows show. Everything's asked for on the
 /// emulation thread, and arrives here.
@@ -198,8 +200,7 @@ final class DebuggerModel {
     }
     /// F7 and ⇧F7 can each set off the other's button, and F5 ⇧F5's, so for a key it's whether Shift's down that counts. A click's what was clicked.
     private static func shifted(_ key: Int) -> Bool? {
-        guard let e = NSApp.currentEvent, e.type == .keyDown, Int(e.keyCode) == key else { return nil }
-        return e.modifierFlags.contains(.shift)
+        Platform.shifted(key)
     }
     func f7(back: Bool) { if Self.shifted(98) ?? back { goBack("back") } else { step("into") } }
     func shiftF5() { if Self.shifted(96) ?? true { goBack("reverse_continue") } }
@@ -230,12 +231,11 @@ final class DebuggerModel {
     func clearLogs() { log = []; run("clear_log") }
 
     func loadSymbols() {
-        let p = NSOpenPanel()
-        p.message = "Choose symbols, from VICE, ACME, 64tass, ca65 or KickAssembler"
-        guard p.runModal() == .OK, let u = p.url else { return }
-        run("load_symbols", ["path": u.path]) { v in
-            let d = v as? JSON ?? [:]
-            Machine.shared.say("Loaded \(d["symbols"] as? Int ?? 0) symbols")
+        Platform.choose([], "Choose symbols, from VICE, ACME, 64tass, ca65 or KickAssembler") { [self] u in
+            run("load_symbols", ["path": u.path]) { v in
+                let d = v as? JSON ?? [:]
+                Machine.shared.say("Loaded \(d["symbols"] as? Int ?? 0) symbols")
+            }
         }
     }
 

@@ -1,6 +1,6 @@
 # MacVic
 
-A Commodore VIC-20 for your Mac: a native app in Swift, around an emulator in Rust.
+A Commodore VIC-20 for your Mac, or for Linux: a native app in Swift for each (SwiftUI and Metal, or GTK 4 and libadwaita), around an emulator in Rust.
 
 ![The welcome screen](docs/welcome.jpg)
 
@@ -9,7 +9,7 @@ A Commodore VIC-20 for your Mac: a native app in Swift, around an emulator in Ru
 - **The Game Library.** Your own games, four programs written for MacVic, and a list of 25 classics to look out. No commercial games are included.
 - **Rewind**, save states, screenshots and movies.
 - **The debugger.** Goes forwards and backwards, through 6502, your source or BASIC. Breakpoints on code, memory, interrupts, crashes, lines of the picture and lines of BASIC, with conditions and log messages; a profiler and a trace; the hardware's insides, with voices you can silence; and the screen and characters taken apart.
-- **BASIC.** Edit the program in the Vic in a Mac window, and watch its variables.
+- **BASIC.** Edit the program in the Vic in a window of its own, and watch its variables.
 - **Agents and editors.** An MCP server and a debug adapter, for the Vic in the window or a hidden one.
 
 ![The included demo, Skyline](docs/console.jpg)
@@ -47,9 +47,22 @@ scripts/build-wasm.sh         # the core for browsers, build/wasm/vic.wasm
 
 If the build says `actool isn't working`, run `xcodebuild -runFirstLaunch` once. Until then the app has a plain icon, not a layered one.
 
+### On Linux
+
+MacVic is a GNOME app on Linux, with the same core, library, debugger and agent tools. Releases have a `.deb` for Ubuntu and Debian (26.04's libraries or later) and a `.tar.xz` with an installer for others, for Intel and Arm. To build it you need Swift 6.2, Rust, GTK 4 and libadwaita:
+
+```sh
+scripts/linux-deps.sh           # what it builds against
+scripts/install-linux.sh        # builds it, and installs it in ~/.local
+```
+
+Shortcuts use Alt where this page has ⌘, as Ctrl is the Vic's. [docs/linux.md](docs/linux.md) has the rest.
+
 ## Keys
 
 Type as you always do; or, in Settings, have each key where it was on a Vic. The Commodore key is Option, RUN/STOP is Escape, and RESTORE is Page Up or F12. ⌘J makes the cursor keys and Space a joystick; game controllers just work. ⌘V types what's on the clipboard, and ⌘C copies the words on the screen.
+
+On Linux, the Commodore key is right Ctrl (and right Alt, where that isn't AltGr), CTRL is Ctrl, and left Alt does what ⌘ does here.
 
 ## Agents, and VS Code
 
@@ -66,7 +79,8 @@ claude mcp add macvic -- /Applications/MacVic.app/Contents/MacOS/macvic-mcp --at
 | `core` | The emulator, debugger, assembler and file formats. No clocks, threads or windows: the same input always gives the same result |
 | `ffi`, `Apps/VicKit` | The core for C, and that for Swift |
 | `cli` | `macvic-cli`, for scripts: runs things, takes pictures, lists BASIC, looks in tapes and discs |
-| `Apps/MacVic` | The app |
+| `Apps/MacVic` | The app; its Linux interface is in `Linux/` |
+| `Apps/System` | The libraries it uses on Linux |
 | `Tools/VicAgent`, `Tools/macvic-mcp` | The MCP server and debug adapter |
 | `resources/programs` | The included programs |
 | `resources/roms` | The free ROMs, with the source of BASIC and the KERNAL |

@@ -44,9 +44,12 @@ final class ROMs {
         }
     }
 
+    /// (To bring JSON from one thread to another.)
+    private struct Answer: @unchecked Sendable { let value: [String: Any] }
+
     func add(_ urls: [URL]) async -> Report {
         let (paths, to) = (urls.map(\.path), folder.path)
-        let r = await Task.detached(priority: .userInitiated) { Result { Box(try Vic.command("add_roms", ["paths": paths, "folder": to]) as? [String: Any] ?? [:]) } }.value
+        let r = await Task.detached(priority: .userInitiated) { Result { Answer(value: try Vic.command("add_roms", ["paths": paths, "folder": to]) as? [String: Any] ?? [:]) } }.value
         look()
         AppSettings.shared.romsNumber += 1
         switch r {
@@ -58,7 +61,7 @@ final class ROMs {
         }
     }
     func remove(_ r: ROM) throws {
-        try FileManager.default.trashItem(at: r.url, resultingItemURL: nil)
+        try Platform.trash(r.url)
         look()
         AppSettings.shared.romsNumber += 1
     }

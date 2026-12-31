@@ -1,0 +1,5 @@
+Description: Commodore VIC-20 emulator
+ MacVic emulates the Commodore VIC-20, PAL or NTSC, with its tape deck, disc
+ drives, cartridges, a printer and more memory. It comes with free ROMs. It
+ has a game library, save states and rewind, a BASIC editor, a debugger that
+ steps backwards, and an MCP server for AI agents (macvic-mcp).

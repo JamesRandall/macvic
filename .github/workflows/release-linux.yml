@@ -1,0 +1,101 @@
+# The Linux packages for a release. When scripts/release.sh --publish makes
+# the GitHub release (on the Mac), this builds MacVic for Linux on Ubuntu
+# 26.04, for Intel and Arm, and attaches each's .tar.xz and .deb to the
+# release beside the Mac's disk image (scripts/package-linux.sh). Run it by
+# hand (Actions > Linux release > Run workflow) with a release's tag to make
+# them again: they replace those attached.
+
+name: Linux release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release's tag, such as v1.6"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:26.04
+    timeout-minutes: 60
+    env:
+      SWIFT_VERSION: "6.4.1"
+      # (Where swiftly goes, said outright: it would choose root's home,
+      # but the container's HOME is /github/home.)
+      SWIFTLY_HOME_DIR: /opt/swiftly
+      SWIFTLY_BIN_DIR: /opt/swiftly/bin
+      SWIFTLY_TOOLCHAINS_DIR: /opt/swiftly/toolchains
+    steps:
+      - name: Packages
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            git curl ca-certificates make gcc g++ libc6-dev pkg-config python3 dpkg-dev xz-utils \
+            binutils-gold unzip zip gnupg2 libpython3-dev libncurses-dev libz3-dev \
+            libgtk-4-dev libadwaita-1-dev libepoxy-dev libsdl3-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libcairo2-dev zlib1g-dev \
+            libcurl4-openssl-dev libxml2-dev
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Swift toolchain (swiftly)
+        # (Bash: swiftly's env.sh is written for root's shell.)
+        shell: bash
+        run: |
+          curl -fsSLO "https://download.swift.org/swiftly/linux/swiftly-$(uname -m).tar.gz"
+          tar zxf "swiftly-$(uname -m).tar.gz"
+          ./swiftly init --quiet-shell-followup --assume-yes --skip-install
+          . "$SWIFTLY_HOME_DIR/env.sh"
+          swiftly install --use "$SWIFT_VERSION"
+          echo "$(dirname "$(command -v swift)")" >> "$GITHUB_PATH"
+
+      - name: Rust toolchain (rustup)
+        shell: bash
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
+
+      - name: Package
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          scripts/package-linux.sh "${TAG#v}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.runner }}
+          path: .build/releases/*/linux/*
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  attach:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+
+      - name: Attach them to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l packages
+          gh release upload "$TAG" packages/* --clobber --repo "$GITHUB_REPOSITORY"

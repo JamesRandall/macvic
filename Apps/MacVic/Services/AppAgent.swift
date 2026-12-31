@@ -1,7 +1,7 @@
-import Foundation
 import VicAgent
 import VicKit
-import SwiftUI
+import Foundation
+import Observation
 
 /// What agents have done here.
 @MainActor @Observable

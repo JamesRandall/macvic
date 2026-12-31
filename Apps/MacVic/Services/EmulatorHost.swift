@@ -1,6 +1,8 @@
 import VicKit
 import Foundation
+#if os(macOS)
 import QuartzCore
+#endif
 
 /// Runs the Vic on its own thread. Everything else talks to it with
 /// `send` and `ask`, whose closures run there between frames, and reads
@@ -62,22 +64,28 @@ final class EmulatorHost: @unchecked Sendable {
 
     var published: Published { condition.lock(); defer { condition.unlock() }; return state }
 
-    func send(_ body: @escaping (Vic) -> Void) {
+    /// Says whether there's anybody to hear: not once it's been switched off.
+    @discardableResult func send(_ body: @escaping (Vic) -> Void) -> Bool {
         condition.lock()
+        defer { condition.unlock() }
+        guard !ended else { return false }
         commands.append(body)
         condition.signal()
-        condition.unlock()
+        return true
     }
+    private static let off = VicError("The Vic’s been switched off.")
     /// Waits for the answer: not from the emulation thread.
     func ask<T>(_ body: @escaping (Vic) throws -> T) throws -> T {
         let done = DispatchSemaphore(value: 0)
         var r: Result<T, Error>!
-        send { s in r = Result { try body(s) }; done.signal() }
+        guard send({ s in r = Result { try body(s) }; done.signal() }) else { throw Self.off }
         done.wait()
         return try r.get()
     }
     func answer<T: Sendable>(_ body: @escaping @Sendable (Vic) throws -> T) async throws -> T {
-        try await withCheckedThrowingContinuation { c in send { s in c.resume(with: Result { try body(s) }) } }
+        try await withCheckedThrowingContinuation { c in
+            if !send({ s in c.resume(with: Result { try body(s) }) }) { c.resume(throwing: Self.off) }
+        }
     }
 
     var isPaused: Bool {
@@ -111,12 +119,12 @@ final class EmulatorHost: @unchecked Sendable {
     func advance(seconds: Double, input: Keys?) -> [String: Any]? {
         let done = DispatchSemaphore(value: 0)
         var why: [String: Any]?
-        send { [self] s in
+        guard send({ [self] s in
             condition.lock()
             agentInput = input
             agentRun = (s.now + UInt64(seconds * s.hz), { why = $0; done.signal() })
             condition.unlock()
-        }
+        }) else { return nil }
         done.wait()
         return why
     }
@@ -167,8 +175,16 @@ final class EmulatorHost: @unchecked Sendable {
             if stop {
                 noteWrites(s, &writes, &writtenAt, &unsaved)
                 save(s, &unsaved)
-                condition.lock(); ended = true; condition.broadcast(); condition.unlock()
-                return
+                // Whoever asked while it was finishing gets an answer; and after that, nobody can ask.
+                while true {
+                    condition.lock()
+                    let late = commands
+                    commands.removeAll()
+                    if late.isEmpty { ended = true; condition.broadcast() }
+                    condition.unlock()
+                    if late.isEmpty { return finishAgentRun(nil) }
+                    for c in late { c(s) }
+                }
             }
             if still {
                 if !todo.isEmpty { publish(s, fresh: true) }
@@ -179,9 +195,9 @@ final class EmulatorHost: @unchecked Sendable {
             condition.lock()
             let want = agentInput ?? input, run = agentRun, recorder = self.recorder, (limitless, hurryLoading) = (unlimited, fastLoading)
             condition.unlock()
-            // SHIFT goes down a frame before the key it's for, or the Vic might look between the two.
+            // SHIFT goes down a frame before the key it's for, or the Vic might look between the two. It comes up a frame before a key that's not to have it, too.
             let shift: UInt8 = 1 << 1
-            if want.rows[3] & shift != 0, pressed.rows[3] & shift == 0 { pressed.rows[3] |= shift } else { pressed = want }
+            if (want.rows[3] ^ pressed.rows[3]) & shift != 0, want.rows[3] & shift != 0 || zip(want.rows, pressed.rows).contains(where: { $0 & ~$1 != 0 }) { pressed.rows[3] ^= shift } else { pressed = want }
             s.input(pressed)
 
             // (A state that's been loaded, or a rewind, is a jump: not time to be waited for.)
@@ -195,7 +211,9 @@ final class EmulatorHost: @unchecked Sendable {
             let t = CACurrentMediaTime()
             let lights = s.lights
             if lights.contains(.typing) || hurryLoading && lights.contains(.loading) { hurryUntil = t + 0.05 }
-            let hurrying = t < hurryUntil && recorder == nil
+            // (Not while a key's held: a tap would last long enough there to repeat.)
+            let noKeys = pressed.rows[..<12].allSatisfy { $0 == 0 }
+            let hurrying = t < hurryUntil && recorder == nil && noKeys
             let fast = limitless || hurrying
 
             let n = s.takeAudio(&sound)

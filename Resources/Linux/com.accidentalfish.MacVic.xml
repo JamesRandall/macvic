@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The files MacVic opens, for the desktop's file manager. (Certificates are .crt too, so a cartridge goes by how it begins. The names of raw cartridges are other things' too, so they only count when nothing else fits.) -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-macvic-state">
+    <comment>MacVic save state</comment>
+    <generic-icon name="application-x-generic"/>
+    <glob pattern="*.macvicstate"/>
+  </mime-type>
+  <mime-type type="application/x-macvic-tape">
+    <comment>Vic tape image</comment>
+    <generic-icon name="media-tape"/>
+    <glob pattern="*.tap"/>
+    <glob pattern="*.t64"/>
+  </mime-type>
+  <mime-type type="application/x-macvic-disc">
+    <comment>Vic disc image</comment>
+    <generic-icon name="media-floppy"/>
+    <glob pattern="*.d64"/>
+    <glob pattern="*.d71"/>
+    <glob pattern="*.d81"/>
+    <glob pattern="*.g64"/>
+  </mime-type>
+  <mime-type type="application/x-macvic-cartridge">
+    <comment>Vic cartridge</comment>
+    <generic-icon name="application-x-generic"/>
+    <magic priority="60">
+      <match type="string" offset="0" value="VIC20 CARTRIDGE"/>
+    </magic>
+    <glob pattern="*.crt"/>
+    <glob pattern="*.a0" weight="10"/>
+    <glob pattern="*.20" weight="10"/>
+    <glob pattern="*.40" weight="10"/>
+    <glob pattern="*.60" weight="10"/>
+    <glob pattern="*.70" weight="10"/>
+    <glob pattern="*.b0" weight="10"/>
+  </mime-type>
+  <mime-type type="application/x-macvic-program">
+    <comment>Vic program</comment>
+    <generic-icon name="application-x-executable"/>
+    <glob pattern="*.prg"/>
+    <glob pattern="*.p00"/>
+  </mime-type>
+  <mime-type type="text/x-6502-source">
+    <comment>6502 source</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.a65"/>
+  </mime-type>
+</mime-info>

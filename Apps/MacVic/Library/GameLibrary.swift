@@ -1,6 +1,6 @@
-import AppKit
 import VicKit
-import SwiftUI
+import Foundation
+import Observation
 
 /// A disc, tape, cartridge or program of the user's own.
 struct Game: Identifiable, Codable, Equatable {
@@ -49,7 +49,7 @@ final class GameLibrary {
     private(set) var adding = false
     @ObservationIgnored private let file = AppSettings.folder.appendingPathComponent("Library.json")
     @ObservationIgnored private let covers = AppSettings.folder("Covers")
-    @ObservationIgnored private var coverCache: [UUID: NSImage] = [:]
+    @ObservationIgnored private var coverCache: [UUID: PlatformImage] = [:]
 
     init() {
         if let d = try? Data(contentsOf: file), let g = try? JSONDecoder().decode([Game].self, from: d) { games = g }
@@ -125,17 +125,17 @@ final class GameLibrary {
 
     private func coverURL(_ g: Game) -> URL { covers.appendingPathComponent("\(g.id).png") }
     /// Their own picture, or one beside the file with its name (or "cover").
-    func cover(_ g: Game) -> NSImage? {
+    func cover(_ g: Game) -> PlatformImage? {
         if let c = coverCache[g.id] { return c }
         let folder = g.url.deletingLastPathComponent(), name = g.url.deletingPathExtension().lastPathComponent
         let places = [coverURL(g)] + ["png", "jpg", "jpeg"].flatMap { [folder.appendingPathComponent("\(name).\($0)"), folder.appendingPathComponent("cover.\($0)")] }
-        guard let i = places.lazy.compactMap({ NSImage(contentsOf: $0) }).first else { return nil }
+        guard let i = places.lazy.compactMap({ Platform.image(at: $0) }).first else { return nil }
         coverCache[g.id] = i
         return i
     }
-    func setCover(_ g: Game, _ i: NSImage?) {
+    func setCover(_ g: Game, _ i: PlatformImage?) {
         coverCache[g.id] = i
-        if let i, let t = i.tiffRepresentation, let png = NSBitmapImageRep(data: t)?.representation(using: .png, properties: [:]) { try? png.write(to: coverURL(g)) } else { try? FileManager.default.removeItem(at: coverURL(g)) }
+        if let i, let png = Platform.png(i) { try? png.write(to: coverURL(g)) } else { try? FileManager.default.removeItem(at: coverURL(g)) }
         games = games
     }
 }
