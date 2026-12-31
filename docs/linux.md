@@ -67,7 +67,7 @@ In `Apps/MacVic/Linux`:
 - **The toolbar** can't be rearranged. What isn't in it is in the menu.
 - **Printing** is with GTK's print dialog, and the paper's drawn with Cairo.
 - **Files and folders** are asked for separately by the library too. Copying several files off a disc asks where for one after another.
-- **Updates.** There's no Sparkle: Check for Updates asks GitHub for the latest release and, if it's newer, offers its page.
+- **Updates.** There's no Sparkle, and nothing installs itself. Once a day the app asks GitHub for the latest release, and shows a notification if it's newer, which opens its page; Settings ▸ General turns that off. Check for Updates asks there and then.
 
 ## Testing it where no one sees
 

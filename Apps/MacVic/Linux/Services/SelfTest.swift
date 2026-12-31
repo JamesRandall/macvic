@@ -38,6 +38,7 @@ enum SelfTest {
         let activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Testing")
         Task {
             await run()
+            Updates.test { check($0, $1) }
             ProcessInfo.processInfo.endActivity(activity)
             check("finished", true)
             Application.shared.quit()
